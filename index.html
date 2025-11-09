@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Trắc Nghiệm IPA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #dbe8ff 100%);
+        }
+        .game-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            max-width: 600px;
+            width: 100%;
+            margin: 20px;
+            border: 1px solid #e2e8f0;
+        }
+        .option-btn {
+            background-color: #ffffff;
+            border: 2px solid #cbd5e1; /* Viền rõ ràng */
+            padding: 1rem 1.25rem; /* Tăng padding */
+            font-size: 1.125rem; /* Tăng cỡ chữ */
+            font-weight: 500;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            text-align: center;
+        }
+        .option-btn:hover {
+            background-color: #f8fafc;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.07);
+        }
+        .option-btn.correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            color: #166534;
+            border-width: 4px;
+        }
+        .option-btn.wrong {
+            background-color: #ffebee;
+            border-color: #ef4444;
+            color: #b91c1c;
+            border-width: 4px;
+        }
+        .option-btn.disabled {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        .action-btn {
+            background: #4f46e5;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+        }
+        .action-btn:hover {
+            background: #4338ca;
+        }
+        .review-btn {
+            background: #f59e0b;
+        }
+        .review-btn:hover {
+            background: #d97706;
+        }
+        .restart-btn {
+            background: #ef4444;
+        }
+        .restart-btn:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Màn hình bắt đầu -->
+    <div id="start-screen" class="game-card text-center">
+        <h1 class="text-3xl font-bold text-gray-800 mb-4">Game Trắc Nghiệm IPA</h1>
+        <p class="text-gray-600 mb-6">Nhận diện 150 âm IPA cơ bản. Hãy nhập tên của bạn để bắt đầu!</p>
+        <input type="text" id="player-name" class="w-full p-3 border border-gray-300 rounded-lg text-center text-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Tên của bạn...">
+        <button id="start-btn" class="action-btn w-full mt-4 text-lg">Bắt đầu</button>
+    </div>
+
+    <!-- Màn hình chơi game -->
+    <div id="game-screen" class="game-card hidden">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-4">
+            <div id="progress-text" class="text-gray-600 font-medium">Câu 1/150</div>
+            <div id="score-text" class="text-lg font-bold text-indigo-600">Điểm: 0</div>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+            <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Câu hỏi -->
+        <div class="mb-6 p-6 bg-gray-50 rounded-lg border border-gray-200 min-h-[150px]">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg text-gray-500 font-medium">Chọn âm đúng cho từ:</h2>
+                <!-- === ICON ĐÃ ĐƯỢC CẬP NHẬT === -->
+                <button id="speak-btn" title="Nghe từ" class="text-gray-500 hover:text-indigo-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+                    </svg>
+                </button>
+                <!-- === HẾT PHẦN CẬP NHẬT ICON === -->
+            </div>
+            <p id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 mt-2 text-center">
+                cat /k_t/ (con mèo)
+            </p>
+        </div>
+
+        <!-- Các lựa chọn -->
+        <div id="options-container" class="grid grid-cols-2 gap-4">
+            <!-- Các nút lựa chọn sẽ được chèn vào đây bởi JS -->
+        </div>
+
+        <!-- Phản hồi -->
+        <div id="feedback-container" class="mt-6 text-center">
+            <p id="feedback-text" class="text-lg font-medium"></p>
+            <button id="next-btn" class="action-btn mt-4 hidden">Câu tiếp theo</button>
+        </div>
+    </div>
+
+    <!-- Màn hình kết thúc -->
+    <div id="end-screen" class="game-card text-center hidden">
+        <h1 id="end-title" class="text-3xl font-bold text-gray-800 mb-4">Hoàn thành!</h1>
+        <p id="end-message" class="text-lg text-gray-600 mb-6">Chúc mừng [Tên], bạn đã hoàn thành trò chơi!</p>
+        <p id="end-score" class="text-4xl font-bold text-indigo-600 mb-8">Điểm của bạn: 130/150</p>
+        <div id="wrong-answers-container" class="mb-6">
+            <!-- Lỗi sai sẽ được chèn vào đây -->
+        </div>
+        <div class="flex flex-col md:flex-row gap-4 justify-center">
+            <button id="review-btn" class="action-btn review-btn">Ôn tập lại các lỗi sai</button>
+            <button id="restart-btn" class="action-btn restart-btn">Chơi lại từ đầu</button>
+        </div>
+    </div>
+
+    <!-- Hiệu ứng pháo hoa -->
+    <div id="fireworks-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <script>
+        const allQuestions = [
+            // PHẦN A - NGUYÊN ÂM
+            // 1. Âm /æ/
+            { word: "apple", question: "apple /ˈ_pəl/ (quả táo)", options: ["æ", "e", "ɪ", "ʌ"], answer: "æ", explanation: "Từ 'apple' có âm /æ/ (a bẹt)." },
+            { word: "cat", question: "cat /k_t/ (con mèo)", options: ["e", "æ", "ɪ", "ʌ"], answer: "æ", explanation: "Từ 'cat' có âm /æ/ (a bẹt)." },
+            { word: "bag", question: "bag /b_g/ (cái túi)", options: ["ɒ", "ʌ", "æ", "e"], answer: "æ", explanation: "Từ 'bag' có âm /æ/ (a bẹt)." },
+            { word: "map", question: "map /m_p/ (bản đồ)", options: ["æ", "ɪ", "e", "ɒ"], answer: "æ", explanation: "Từ 'map' có âm /æ/ (a bẹt)." },
+            { word: "hat", question: "hat /h_t/ (cái mũ)", options: ["æ", "e", "ʌ", "ɒ"], answer: "æ", explanation: "Từ 'hat' có âm /æ/ (a bẹt)." },
+            { word: "man", question: "man /m_n/ (người đàn ông)", options: ["e", "æ", "ɪ", "ʌ"], answer: "æ", explanation: "Từ 'man' có âm /æ/ (a bẹt)." },
+            { word: "nap", question: "nap /n_p/ (giấc ngủ trưa)", options: ["æ", "e", "ɒ", "ʌ"], answer: "æ", explanation: "Từ 'nap' có âm /æ/ (a bẹt)." },
+            { word: "rat", question: "rat /r_t/ (con chuột)", options: ["æ", "ɒ", "ɪ", "e"], answer: "æ", explanation: "Từ 'rat' có âm /æ/ (a bẹt)." },
+            { word: "jam", question: "jam /dʒ_m/ (mứt)", options: ["e", "æ", "ɒ", "ɒ"], answer: "æ", explanation: "Từ 'jam' có âm /æ/ (a bẹt)." },
+            { word: "sad", question: "sad /s_d/ (buồn)", options: ["æ", "e", "ʌ", "ɪ"], answer: "æ", explanation: "Từ 'sad' có âm /æ/ (a bẹt)." },
+            // 2. Âm /e/
+            { word: "egg", question: "egg /_g/ (quả trứng)", options: ["e", "ɒ", "ʌ", "æ"], answer: "e", explanation: "Từ 'egg' có âm /e/." },
+            { word: "pen", question: "pen /p_n/ (cái bút)", options: ["e", "ɒ", "ʌ", "æ"], answer: "e", explanation: "Từ 'pen' có âm /e/." },
+            { word: "bed", question: "bed /b_d/ (cái giường)", options: ["æ", "e", "ʌ", "ɪ"], answer: "e", explanation: "Từ 'bed' có âm /e/." },
+            { word: "red", question: "red /r_d/ (màu đỏ)", options: ["ɒ", "e", "æ", "ʌ"], answer: "e", explanation: "Từ 'red' có âm /e/." },
+            { word: "net", question: "net /n_t/ (cái lưới)", options: ["ɒ", "ʌ", "e", "æ"], answer: "e", explanation: "Từ 'net' có âm /e/." },
+            { word: "leg", question: "leg /l_g/ (cái chân)", options: ["e", "æ", "ɒ", "ɪ"], answer: "e", explanation: "Từ 'leg' có âm /e/." },
+            { word: "let", question: "let /l_t/ (để cho)", options: ["e", "æ", "ɒ", "ɒ"], answer: "e", explanation: "Từ 'let' có âm /e/." },
+            { word: "hen", question: "hen /h_n/ (con gà mái)", options: ["ɒ", "e", "ɒ", "ʌ"], answer: "e", explanation: "Từ 'hen' có âm /e/." },
+            { word: "jet", question: "jet /dʒ_t/ (máy bay phản lực)", options: ["ɒ", "ʌ", "e", "æ"], answer: "e", explanation: "Từ 'jet' có âm /e/." },
+            { word: "yes", question: "yes /j_s/ (vâng)", options: ["ɒ", "e", "ʌ", "æ"], answer: "e", explanation: "Từ 'yes' có âm /e/." },
+            // 3. Âm /ɪ/
+            { word: "sit", question: "sit /s_t/ (ngồi)", options: ["æ", "e", "ɪ", "ʌ"], answer: "ɪ", explanation: "Từ 'sit' có âm /ɪ/." },
+            { word: "pin", question: "pin /p_n/ (cái ghim)", options: ["æ", "e", "ɪ", "ɒ"], answer: "ɪ", explanation: "Từ 'pin' có âm /ɪ/." },
+            { word: "big", question: "big /b_g/ (to lớn)", options: ["e", "ɪ", "æ", "ʌ"], answer: "ɪ", explanation: "Từ 'big' có âm /ɪ/." },
+            { word: "fish", question: "fish /f_ʃ/ (con cá)", options: ["ɒ", "ɪ", "ʌ", "e"], answer: "ɪ", explanation: "Từ 'fish' có âm /ɪ/." },
+            { word: "milk", question: "milk /m_lk/ (sữa)", options: ["e", "ɪ", "æ", "ɒ"], answer: "ɪ", explanation: "Từ 'milk' có âm /ɪ/." },
+            { word: "kid", question: "kid /k_d/ (đứa trẻ)", options: ["e", "ɪ", "ʌ", "æ"], answer: "ɪ", explanation: "Từ 'kid' có âm /ɪ/." },
+            { word: "win", question: "win /w_n/ (thắng)", options: ["æ", "ɒ", "ɪ", "e"], answer: "ɪ", explanation: "Từ 'win' có âm /ɪ/." },
+            { word: "him", question: "him /h_m/ (anh ấy)", options: ["ɒ", "ɪ", "ʌ", "e"], answer: "ɪ", explanation: "Từ 'him' có âm /ɪ/." },
+            { word: "zip", question: "zip /z_p/ (khóa kéo)", options: ["ɪ", "e", "ʌ", "æ"], answer: "ɪ", explanation: "Từ 'zip' có âm /ɪ/." },
+            { word: "quiz", question: "quiz /kw_z/ (câu đố)", options: ["e", "æ", "ɪ", "ʌ"], answer: "ɪ", explanation: "Từ 'quiz' có âm /ɪ/." },
+            // 4. Âm /ɒ/
+            { word: "on", question: "on /_n/ (ở trên)", options: ["æ", "ɒ", "e", "ʌ"], answer: "ɒ", explanation: "Từ 'on' có âm /ɒ/." },
+            { word: "dog", question: "dog /d_g/ (con chó)", options: ["ɒ", "æ", "ʌ", "e"], answer: "ɒ", explanation: "Từ 'dog' có âm /ɒ/." },
+            { word: "hot", question: "hot /h_t/ (nóng)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ɒ", explanation: "Từ 'hot' có âm /ɒ/." },
+            { word: "box", question: "box /b_ks/ (cái hộp)", options: ["ɒ", "æ", "ɒ", "ɪ"], answer: "ɒ", explanation: "Từ 'box' có âm /ɒ/." },
+            { word: "mop", question: "mop /m_p/ (cây lau nhà)", options: ["ɒ", "e", "æ", "ʌ"], answer: "ɒ", explanation: "Từ 'mop' có âm /ɒ/." },
+            { word: "top", question: "top /t_p/ (trên đỉnh)", options: ["ɒ", "ɒ", "e", "ʌ"], answer: "ɒ", explanation: "Từ 'top' có âm /ɒ/." },
+            { word: "job", question: "job /dʒ_b/ (công việc)", options: ["æ", "ɒ", "e", "ʌ"], answer: "ɒ", explanation: "Từ 'job' có âm /ɒ/." },
+            { word: "fox", question: "fox /f_ks/ (con cáo)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ɒ", explanation: "Từ 'fox' có âm /ɒ/." },
+            { word: "stop", question: "stop /st_p/ (dừng lại)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ɒ", explanation: "Từ 'stop' có âm /ɒ/." },
+            { word: "mom", question: "mom /m_m/ (mẹ)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ɒ", explanation: "Từ 'mom' có âm /ɒ/." },
+            // 5. Âm /ʌ/
+            { word: "cup", question: "cup /k_p/ (cái cốc)", options: ["ɒ", "ʌ", "æ", "e"], answer: "ʌ", explanation: "Từ 'cup' có âm /ʌ/." },
+            { word: "sun", question: "sun /s_n/ (mặt trời)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ʌ", explanation: "Từ 'sun' có âm /ʌ/." },
+            { word: "bus", question: "bus /b_s/ (xe buýt)", options: ["æ", "e", "ʌ", "ɒ"], answer: "ʌ", explanation: "Từ 'bus' có âm /ʌ/." },
+            { word: "run", question: "run /r_n/ (chạy)", options: ["æ", "e", "ʌ", "ɒ"], answer: "ʌ", explanation: "Từ 'run' có âm /ʌ/." },
+            { word: "jump", question: "jump /dʒ_mp/ (nhảy)", options: ["æ", "e", "ɒ", "ʌ"], answer: "ʌ", explanation: "Từ 'jump' có âm /ʌ/." },
+            { word: "jug", question: "jug /dʒ_g/ (cái bình)", options: ["ɒ", "æ", "e", "ʌ"], answer: "ʌ", explanation: "Từ 'jug' có âm /ʌ/." },
+            { word: "fun", question: "fun /f_n/ (vui vẻ)", options: ["æ", "e", "ʌ", "ɪ"], answer: "ʌ", explanation: "Từ 'fun' có âm /ʌ/." },
+            { word: "cup", question: "cup /k_p/ (tách trà)", options: ["ʌ", "æ", "ɒ", "e"], answer: "ʌ", explanation: "Từ 'cup' có âm /ʌ/." },
+            { word: "bus", question: "bus /b_s/ (xe buýt)", options: ["æ", "e", "ʌ", "ɪ"], answer: "ʌ", explanation: "Từ 'bus' có âm /ʌ/." },
+            { word: "up", question: "up /_p/ (ở trên)", options: ["æ", "ɒ", "e", "ʌ"], answer: "ʌ", explanation: "Từ 'up' có âm /ʌ/." },
+            
+            // PHẦN B1 - PHỤ ÂM
+            // 6. Âm /b/
+            { word: "boy", question: "boy /_ɔɪ/ (cậu bé)", options: ["b", "p", "m", "f"], answer: "b", explanation: "Từ 'boy' bắt đầu bằng âm /b/." },
+            { word: "bag", question: "bag /_æg/ (cái túi)", options: ["b", "p", "t", "g"], answer: "b", explanation: "Từ 'bag' bắt đầu bằng âm /b/." },
+            { word: "bed", question: "bed /_ed/ (cái giường)", options: ["b", "p", "d", "s"], answer: "b", explanation: "Từ 'bed' bắt đầu bằng âm /b/." },
+            { word: "bus", question: "bus /b_s/ (xe buýt)", options: ["b", "p", "t", "s"], answer: "b", explanation: "Từ 'bus' bắt đầu bằng âm /b/." },
+            { word: "job", question: "job /dʒɒ_/ (công việc)", options: ["b", "p", "t", "g"], answer: "b", explanation: "Từ 'job' kết thúc bằng âm /b/." },
+            // 7. Âm /m/
+            { word: "man", question: "man /_æn/ (người đàn ông)", options: ["n", "m", "b", "v"], answer: "m", explanation: "Từ 'man' bắt đầu bằng âm /m/." },
+            { word: "map", question: "map /_æp/ (bản đồ)", options: ["m", "n", "k", "s"], answer: "m", explanation: "Từ 'map' bắt đầu bằng âm /m/." },
+            { word: "mom", question: "mom /_ɒm/ (mẹ)", options: ["m", "n", "b", "g"], answer: "m", explanation: "Từ 'mom' bắt đầu bằng âm /m/." },
+            { word: "milk", question: "milk /_ɪlk/ (sữa)", options: ["m", "b", "k", "n"], answer: "m", explanation: "Từ 'milk' bắt đầu bằng âm /m/." },
+            { word: "time", question: "time /taɪ_/ (thời gian)", options: ["n", "m", "k", "b"], answer: "m", explanation: "Từ 'time' kết thúc bằng âm /m/." },
+            // 8. Âm /s/
+            { word: "sun", question: "sun /_ʌn/ (mặt trời)", options: ["s", "z", "t", "k"], answer: "s", explanation: "Từ 'sun' bắt đầu bằng âm /s/." },
+            { word: "sit", question: "sit /_ɪt/ (ngồi)", options: ["z", "s", "t", "f"], answer: "s", explanation: "Từ 'sit' bắt đầu bằng âm /s/." },
+            { word: "sad", question: "sad /_æd/ (buồn)", options: ["s", "z", "f", "t"], answer: "s", explanation: "Từ 'sad' bắt đầu bằng âm /s/." },
+            { word: "miss", question: "miss /mɪ_/ (nhớ, bỏ lỡ)", options: ["s", "z", "ʃ", "k"], answer: "s", explanation: "Từ 'miss' kết thúc bằng âm /s/." },
+            { word: "bus", question: "bus /bʌ_/ (xe buýt)", options: ["z", "s", "ʃ", "f"], answer: "s", explanation: "Từ 'bus' kết thúc bằng âm /s/." },
+            // 9. Âm /t/
+            { word: "top", question: "top /_ɒp/ (trên đỉnh)", options: ["t", "d", "k", "g"], answer: "t", explanation: "Từ 'top' bắt đầu bằng âm /t/." },
+            { word: "ten", question: "ten /_en/ (số mười)", options: ["d", "t", "k", "p"], answer: "t", explanation: "Từ 'ten' bắt đầu bằng âm /t/." },
+            { word: "tap", question: "tap /_æp/ (vòi nước)", options: ["d", "t", "k", "p"], answer: "t", explanation: "Từ 'tap' bắt đầu bằng âm /t/." },
+            { word: "cat", question: "cat /kæ_/ (con mèo)", options: ["d", "t", "k", "p"], answer: "t", explanation: "Từ 'cat' kết thúc bằng âm /t/." },
+            { word: "hot", question: "hot /hɒ_/ (nóng)", options: ["d", "t", "k", "p"], answer: "t", explanation: "Từ 'hot' kết thúc bằng âm /t/." },
+            // 10. Âm /p/
+            { word: "pen", question: "pen /_en/ (cái bút)", options: ["p", "b", "k", "t"], answer: "p", explanation: "Từ 'pen' bắt đầu bằng âm /p/." },
+            { word: "pig", question: "pig /_ɪg/ (con lợn)", options: ["b", "p", "t", "k"], answer: "p", explanation: "Từ 'pig' bắt đầu bằng âm /p/." },
+            { word: "map", question: "map /mæ_/ (bản đồ)", options: ["b", "t", "p", "d"], answer: "p", explanation: "Từ 'map' kết thúc bằng âm /p/." },
+            { word: "stop", question: "stop /stɒ_/ (dừng lại)", options: ["t", "p", "b", "k"], answer: "p", explanation: "Từ 'stop' kết thúc bằng âm /p/." },
+            { word: "cup", question: "cup /kʌ_/ (cái cốc)", options: ["b", "p", "t", "s"], answer: "p", explanation: "Từ 'cup' kết thúc bằng âm /p/." },
+            // 11. Âm /k/
+            { word: "cat", question: "cat /_æt/ (con mèo)", options: ["g", "k", "t", "p"], answer: "k", explanation: "Từ 'cat' bắt đầu bằng âm /k/." },
+            { word: "cup", question: "cup /_ʌp/ (cái cốc)", options: ["k", "g", "d", "p"], answer: "k", explanation: "Từ 'cup' bắt đầu bằng âm /k/." },
+            { word: "can", question: "can /_æn/ (có thể)", options: ["g", "k", "t", "p"], answer: "k", explanation: "Từ 'can' bắt đầu bằng âm /k/." },
+            { word: "car", question: "car /_ɑːr/ (xe ô tô)", options: ["k", "g", "t", "p"], answer: "k", explanation: "Từ 'car' bắt đầu bằng âm /k/." },
+            { word: "cold", question: "cold /_oʊld/ (lạnh)", options: ["g", "k", "t", "p"], answer: "k", explanation: "Từ 'cold' bắt đầu bằng âm /k/." },
+            // 12. Âm /d/
+            { word: "dog", question: "dog /_ɒg/ (con chó)", options: ["d", "t", "k", "g"], answer: "d", explanation: "Từ 'dog' bắt đầu bằng âm /d/." },
+            { word: "dad", question: "dad /_æd/ (bố)", options: ["t", "d", "p", "g"], answer: "d", explanation: "Từ 'dad' bắt đầu bằng âm /d/." },
+            { word: "day", question: "day /_eɪ/ (ngày)", options: ["t", "d", "k", "p"], answer: "d", explanation: "Từ 'day' bắt đầu bằng âm /d/." },
+            { word: "sad", question: "sad /sæ_/ (buồn)", options: ["d", "t", "k", "p"], answer: "d", explanation: "Từ 'sad' kết thúc bằng âm /d/." },
+            { word: "bed", question: "bed /be_/ (cái giường)", options: ["t", "d", "k", "p"], answer: "d", explanation: "Từ 'bed' kết thúc bằng âm /d/." },
+            // 13. Âm /f/
+            { word: "fan", question: "fan /_æn/ (cái quạt)", options: ["f", "p", "v", "s"], answer: "f", explanation: "Từ 'fan' bắt đầu bằng âm /f/." },
+            { word: "fish", question: "fish /_ɪʃ/ (con cá)", options: ["f", "p", "t", "s"], answer: "f", explanation: "Từ 'fish' bắt đầu bằng âm /f/." },
+            { word: "fat", question: "fat /_æt/ (béo)", options: ["f", "p", "t", "s"], answer: "f", explanation: "Từ 'fat' bắt đầu bằng âm /f/." },
+            { word: "for", question: "for /_ɔːr/ (cho, vì)", options: ["f", "p", "t", "s"], answer: "f", explanation: "Từ 'for' bắt đầu bằng âm /f/." },
+            { word: "if", question: "if /ɪ_/ (nếu)", options: ["s", "f", "t", "p"], answer: "f", explanation: "Từ 'if' kết thúc bằng âm /f/." },
+            // 14. Âm /g/
+            { word: "go", question: "go /_oʊ/ (đi)", options: ["k", "g", "d", "p"], answer: "g", explanation: "Từ 'go' bắt đầu bằng âm /g/." },
+            { word: "get", question: "get /_et/ (lấy, có được)", options: ["g", "k", "d", "t"], answer: "g", explanation: "Từ 'get' bắt đầu bằng âm /g/." },
+            { word: "gas", question: "gas /_æs/ (khí gas)", options: ["g", "k", "d", "p"], answer: "g", explanation: "Từ 'gas' bắt đầu bằng âm /g/." },
+            { word: "big", question: "big /bɪ_/ (to lớn)", options: ["g", "k", "d", "t"], answer: "g", explanation: "Từ 'big' kết thúc bằng âm /g/." },
+            { word: "dog", question: "dog /dɒ_/ (con chó)", options: ["k", "g", "d", "p"], answer: "g", explanation: "Từ 'dog' kết thúc bằng âm /g/." },
+            // 15. Âm /h/
+            { word: "hat", question: "hat /_æt/ (cái mũ)", options: ["h", "g", "p", "t"], answer: "h", explanation: "Từ 'hat' bắt đầu bằng âm /h/." },
+            { word: "hen", question: "hen /_en/ (con gà mái)", options: ["h", "g", "p", "t"], answer: "h", explanation: "Từ 'hen' bắt đầu bằng âm /h/." },
+            { word: "him", question: "him /_ɪm/ (anh ấy)", options: ["g", "p", "h", "t"], answer: "h", explanation: "Từ 'him' bắt đầu bằng âm /h/." },
+            { word: "hot", question: "hot /_ɒt/ (nóng)", options: ["g", "t", "p", "h"], answer: "h", explanation: "Từ 'hot' bắt đầu bằng âm /h/." },
+            { word: "how", question: "how /_aʊ/ (như thế nào)", options: ["p", "h", "g", "t"], answer: "h", explanation: "Từ 'how' bắt đầu bằng âm /h/." },
+            // 16. Âm /l/
+            { word: "leg", question: "leg /_eg/ (cái chân)", options: ["n", "l", "r", "m"], answer: "l", explanation: "Từ 'leg' bắt đầu bằng âm /l/." },
+            { word: "lip", question: "lip /_ɪp/ (cái môi)", options: ["l", "n", "r", "m"], answer: "l", explanation: "Từ 'lip' bắt đầu bằng âm /l/." },
+            { word: "let", question: "let /_et/ (để cho)", options: ["n", "l", "r", "m"], answer: "l", explanation: "Từ 'let' bắt đầu bằng âm /l/." },
+            { word: "like", question: "like /_aɪk/ (thích)", options: ["l", "n", "r", "m"], answer: "l", explanation: "Từ 'like' bắt đầu bằng âm /l/." },
+            { word: "fell", question: "fell /fe_/ (ngã)", options: ["n", "l", "r", "m"], answer: "l", explanation: "Từ 'fell' kết thúc bằng âm /l/." },
+
+            // PHẦN B2 - PHỤ ÂM
+            // 17. Âm /n/
+            { word: "no", question: "no /_oʊ/ (không)", options: ["m", "n", "l", "r"], answer: "n", explanation: "Từ 'no' bắt đầu bằng âm /n/." },
+            { word: "net", question: "net /_et/ (cái lưới)", options: ["m", "n", "l", "r"], answer: "n", explanation: "Từ 'net' bắt đầu bằng âm /n/." },
+            { word: "nap", question: "nap /_æp/ (giấc ngủ trưa)", options: ["m", "n", "l", "r"], answer: "n", explanation: "Từ 'nap' bắt đầu bằng âm /n/." },
+            { word: "man", question: "man /mæ_/ (người đàn ông)", options: ["m", "n", "l", "r"], answer: "n", explanation: "Từ 'man' kết thúc bằng âm /n/." },
+            { word: "sun", question: "sun /sʌ_/ (mặt trời)", options: ["m", "n", "l", "r"], answer: "n", explanation: "Từ 'sun' kết thúc bằng âm /n/." },
+            // 18. Âm /r/
+            { word: "red", question: "red /_ed/ (màu đỏ)", options: ["r", "l", "n", "m"], answer: "r", explanation: "Từ 'red' bắt đầu bằng âm /r/." },
+            { word: "run", question: "run /_ʌn/ (chạy)", options: ["l", "n", "r", "m"], answer: "r", explanation: "Từ 'run' bắt đầu bằng âm /r/." },
+            { word: "rat", question: "rat /_æt/ (con chuột)", options: ["l", "n", "r", "m"], answer: "r", explanation: "Từ 'rat' bắt đầu bằng âm /r/." },
+            { word: "rip", question: "rip /_ɪp/ (xé, rách)", options: ["r", "l", "n", "m"], answer: "r", explanation: "Từ 'rip' bắt đầu bằng âm /r/." },
+            { word: "car", question: "car /kɑː_/ (xe ô tô)", options: ["r", "l", "n", "m"], answer: "r", explanation: "Từ 'car' kết thúc bằng âm /r/ (trong Anh-Mỹ)." },
+            // 19. Âm /dʒ/
+            { word: "jam", question: "jam /_æm/ (mứt)", options: ["j", "dʒ", "z", "s"], answer: "dʒ", explanation: "Từ 'jam' bắt đầu bằng âm /dʒ/." },
+            { word: "jet", question: "jet /_et/ (máy bay phản lực)", options: ["j", "dʒ", "z", "s"], answer: "dʒ", explanation: "Từ 'jet' bắt đầu bằng âm /dʒ/." },
+            { word: "job", question: "job /_ɒb/ (công việc)", options: ["j", "dʒ", "z", "s"], answer: "dʒ", explanation: "Từ 'job' bắt đầu bằng âm /dʒ/." },
+            { word: "jug", question: "jug /_ʌg/ (cái bình)", options: ["j", "dʒ", "z", "s"], answer: "dʒ", explanation: "Từ 'jug' bắt đầu bằng âm /dʒ/." },
+            { word: "jump", question: "jump /_ʌmp/ (nhảy)", options: ["j", "dʒ", "z", "s"], answer: "dʒ", explanation: "Từ 'jump' bắt đầu bằng âm /dʒ/." },
+            // 20. Âm /kw/
+            { word: "queen", question: "queen /_iːn/ (nữ hoàng)", options: ["q", "kw", "k", "w"], answer: "kw", explanation: "Từ 'queen' bắt đầu bằng tổ hợp âm /kw/." },
+            { word: "quick", question: "quick /_ɪk/ (nhanh)", options: ["kw", "k", "w", "q"], answer: "kw", explanation: "Từ 'quick' bắt đầu bằng tổ hợp âm /kw/." },
+            { word: "quiz", question: "quiz /_ɪz/ (câu đố)", options: ["kw", "k", "w", "q"], answer: "kw", explanation: "Từ 'quiz' bắt đầu bằng tổ hợp âm /kw/." },
+            { word: "quiet", question: "quiet /_aɪət/ (yên tĩnh)", options: ["kw", "k", "w", "q"], answer: "kw", explanation: "Từ 'quiet' bắt đầu bằng tổ hợp âm /kw/." },
+            { word: "quit", question: "quit /_ɪt/ (từ bỏ)", options: ["kw", "k", "w", "q"], answer: "kw", explanation: "Từ 'quit' bắt đầu bằng tổ hợp âm /kw/." },
+            // 21. Âm /v/
+            { word: "van", question: "van /_æn/ (xe tải nhỏ)", options: ["f", "v", "b", "w"], answer: "v", explanation: "Từ 'van' bắt đầu bằng âm /v/." },
+            { word: "vet", question: "vet /_et/ (bác sĩ thú y)", options: ["f", "v", "b", "w"], answer: "v", explanation: "Từ 'vet' bắt đầu bằng âm /v/." },
+            { word: "very", question: "very /_eri/ (rất)", options: ["f", "v", "b", "w"], answer: "v", explanation: "Từ 'very' bắt đầu bằng âm /v/." },
+            { word: "give", question: "give /gɪ_/ (cho)", options: ["v", "f", "b", "w"], answer: "v", explanation: "Từ 'give' kết thúc bằng âm /v/." },
+            { word: "save", question: "save /seɪ_/ (lưu, cứu)", options: ["v", "f", "b", "w"], answer: "v", explanation: "Từ 'save' kết thúc bằng âm /v/." },
+            // 22. Âm /w/
+            { word: "wet", question: "wet /_et/ (ẩm ướt)", options: ["v", "w", "f", "j"], answer: "w", explanation: "Từ 'wet' bắt đầu bằng âm /w/." },
+            { word: "win", question: "win /_ɪn/ (thắng)", options: ["v", "w", "f", "j"], answer: "w", explanation: "Từ 'win' bắt đầu bằng âm /w/." },
+            { word: "web", question: "web /_eb/ (mạng lưới)", options: ["v", "w", "f", "j"], answer: "w", explanation: "Từ 'web' bắt đầu bằng âm /w/." },
+            { word: "wow", question: "wow /_aʊ/ (ồ!)", options: ["v", "w", "f", "j"], answer: "w", explanation: "Từ 'wow' bắt đầu bằng âm /w/." },
+            { word: "why", question: "why /_aɪ/ (tại sao)", options: ["v", "w", "f", "j"], answer: "w", explanation: "Từ 'why' bắt đầu bằng âm /w/." },
+            // 23. Âm /ks/ (chữ X)
+            { word: "box", question: "box /bɒ_/ (cái hộp)", options: ["k", "ks", "s", "z"], answer: "ks", explanation: "Từ 'box' kết thúc bằng tổ hợp âm /ks/." },
+            { word: "fox", question: "fox /fɒ_/ (con cáo)", options: ["ks", "k", "s", "z"], answer: "ks", explanation: "Từ 'fox' kết thúc bằng tổ hợp âm /ks/." },
+            { word: "six", question: "six /sɪ_/ (số sáu)", options: ["ks", "s", "z", "k"], answer: "ks", explanation: "Từ 'six' kết thúc bằng tổ hợp âm /ks/." },
+            { word: "mix", question: "mix /mɪ_/ (trộn lẫn)", options: ["ks", "s", "z", "k"], answer: "ks", explanation: "Từ 'mix' kết thúc bằng tổ hợp âm /ks/." },
+            { word: "wax", question: "wax /wæ_/ (sáp)", options: ["ks", "s", "z", "k"], answer: "ks", explanation: "Từ 'wax' kết thúc bằng tổ hợp âm /ks/." },
+            // 24. Âm /j/ (chữ Y khi là phụ âm)
+            { word: "yes", question: "yes /_es/ (vâng, đúng)", options: ["j", "y", "w", "v"], answer: "j", explanation: "Từ 'yes' bắt đầu bằng âm /j/ (âm 'y' trong tiếng Anh)." },
+            { word: "you", question: "you /_uː/ (bạn)", options: ["j", "y", "w", "v"], answer: "j", explanation: "Từ 'you' bắt đầu bằng âm /j/ (âm 'y' trong tiếng Anh)." },
+            { word: "yet", question: "yet /_et/ (chưa)", options: ["j", "y", "w", "v"], answer: "j", explanation: "Từ 'yet' bắt đầu bằng âm /j/ (âm 'y' trong tiếng Anh)." },
+            { word: "yam", question: "yam /_æm/ (khoai mỡ)", options: ["j", "y", "w", "v"], answer: "j", explanation: "Từ 'yam' bắt đầu bằng âm /j/ (âm 'y' trong tiếng Anh)." },
+            { word: "yell", question: "yell /_el/ (la hét)", options: ["j", "y", "w", "v"], answer: "j", explanation: "Từ 'yell' bắt đầu bằng âm /j/ (âm 'y' trong tiếng Anh)." },
+            // 25. Âm /z/
+            { word: "zoo", question: "zoo /_uː/ (sở thú)", options: ["s", "z", "ʃ", "ʒ"], answer: "z", explanation: "Từ 'zoo' bắt đầu bằng âm /z/." },
+            { word: "zip", question: "zip /_ɪp/ (khóa kéo)", options: ["s", "z", "ʃ", "ʒ"], answer: "z", explanation: "Từ 'zip' bắt đầu bằng âm /z/." },
+            { word: "zero", question: "zero /ˈ_ɪəroʊ/ (số không)", options: ["s", "z", "ʃ", "ʒ"], answer: "z", explanation: "Từ 'zero' bắt đầu bằng âm /z/." },
+            { word: "buzz", question: "buzz /bʌ_/ (tiếng vo ve)", options: ["s", "z", "ʃ", "ʒ"], answer: "z", explanation: "Từ 'buzz' kết thúc bằng âm /z/." },
+            { word: "quiz", question: "quiz /kwɪ_/ (câu đố)", options: ["s", "z", "ʃ", "ʒ"], answer: "z", explanation: "Từ 'quiz' kết thúc bằng âm /z/." },
+        ];
+
+        const positiveFeedback = [
+            "Chính xác!", "Tuyệt vời!", "Đúng rồi!", "Bạn làm tốt lắm!", "Xuất sắc!", "Quá hay!", "Tuyệt cú mèo!"
+        ];
+
+        // Biến trạng thái game
+        let questions = [];
+        let score = 0;
+        let currentQuestionIndex = 0;
+        let playerName = "";
+        let wrongAnswers = [];
+        let isReviewMode = false;
+
+        // Biến âm thanh
+        const synth = window.speechSynthesis;
+        let currentWord = "";
+
+        // Lấy các phần tử DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const playerNameInput = document.getElementById('player-name');
+        const startBtn = document.getElementById('start-btn');
+        const progressText = document.getElementById('progress-text');
+        const scoreText = document.getElementById('score-text');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const speakBtn = document.getElementById('speak-btn');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackText = document.getElementById('feedback-text');
+        const nextBtn = document.getElementById('next-btn');
+        const endTitle = document.getElementById('end-title');
+        const endMessage = document.getElementById('end-message');
+        const endScore = document.getElementById('end-score');
+        const wrongAnswersContainer = document.getElementById('wrong-answers-container');
+        const reviewBtn = document.getElementById('review-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const fireworksContainer = document.getElementById('fireworks-container');
+
+        // Hàm phát âm - Đã được đơn giản hóa để ổn định
+        function speakWord(times = 1) {
+            if (!synth || !currentWord) return;
+
+            // Dừng mọi âm thanh đang phát
+            synth.cancel();
+
+            for (let i = 0; i < times; i++) {
+                const utterance = new SpeechSynthesisUtterance(currentWord);
+                utterance.lang = 'en-US'; // Yêu cầu giọng Anh-Mỹ
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                
+                // Bắt lỗi nếu có
+                utterance.onerror = (event) => {
+                    // Tắt báo lỗi console để không làm phiền người dùng
+                    // console.error("Lỗi phát âm:", event.error);
+                };
+
+                synth.speak(utterance);
+            }
+        }
+        
+        // Gán sự kiện cho nút loa
+        speakBtn.addEventListener('click', () => speakWord(1));
+
+        // Hàm bắt đầu game
+        function startGame() {
+            playerName = playerNameInput.value || "Bạn";
+            score = 0;
+            currentQuestionIndex = 0;
+            wrongAnswers = [];
+            isReviewMode = false;
+            questions = shuffleArray([...allQuestions]);
+            
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            endScreen.classList.add('hidden');
+
+            loadQuestion();
+        }
+
+        // Hàm tải câu hỏi
+        function loadQuestion() {
+            // Đặt lại phản hồi
+            feedbackContainer.classList.add('hidden');
+            feedbackText.textContent = "";
+            nextBtn.classList.add('hidden');
+            optionsContainer.innerHTML = ""; // Xóa các lựa chọn cũ
+
+            if (currentQuestionIndex >= questions.length) {
+                endGame();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+            currentWord = q.word; // Cập nhật từ hiện tại để phát âm
+
+            // Cập nhật giao diện
+            questionText.textContent = q.question;
+            progressText.textContent = `Câu ${currentQuestionIndex + 1}/${questions.length}`;
+            scoreText.textContent = `Điểm: ${score}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+
+            // Tạo các nút lựa chọn
+            q.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-btn');
+                button.dataset.answer = option;
+                button.addEventListener('click', (e) => checkAnswer(e.target));
+                optionsContainer.appendChild(button);
+            });
+            
+            // Đây là phiên bản ổn định: Không tự động phát âm.
+            // Người dùng sẽ chủ động bấm nút loa để nghe.
+        }
+
+        // Hàm kiểm tra đáp án
+        function checkAnswer(selectedButton) {
+            const q = questions[currentQuestionIndex];
+            const selectedAnswer = selectedButton.dataset.answer;
+
+            // Vô hiệu hóa tất cả các nút
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.classList.add('disabled');
+                if (btn.dataset.answer === q.answer) {
+                    btn.classList.add('correct'); // Luôn tô màu đáp án đúng
+                }
+            });
+
+            feedbackContainer.classList.remove('hidden');
+
+            if (selectedAnswer === q.answer) {
+                // Trả lời đúng
+                score++;
+                selectedButton.classList.add('correct');
+                feedbackText.textContent = getRandomFeedback();
+                feedbackText.className = "text-lg font-medium text-green-600";
+                
+                // Hiệu ứng pháo hoa
+                showFireworks();
+
+                // Tự động chuyển câu
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 1500); // Chờ 1.5 giây
+            } else {
+                // Trả lời sai
+                selectedButton.classList.add('wrong');
+                feedbackText.textContent = `Sai rồi! ${q.explanation}`;
+                feedbackText.className = "text-lg font-medium text-red-600";
+                
+                // Thêm vào danh sách lỗi sai (nếu chưa có)
+                if (!wrongAnswers.some(item => item.word === q.word)) {
+                    wrongAnswers.push(q);
+                }
+                
+                // Hiển thị nút "Câu tiếp theo"
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        // Hàm lấy phản hồi ngẫu nhiên
+        function getRandomFeedback() {
+            return positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
+        }
+
+        // Hàm xử lý nút "Câu tiếp theo"
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+
+        // Hàm kết thúc game
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+
+            endTitle.textContent = isReviewMode ? "Hoàn thành ôn tập!" : "Hoàn thành!";
+            endMessage.textContent = `Chúc mừng ${playerName}, bạn đã ${isReviewMode ? 'ôn tập xong' : 'hoàn thành trò chơi'}!`;
+            endScore.textContent = `Điểm của bạn: ${score}/${questions.length}`;
+
+            if (isReviewMode) {
+                // Nếu đang ở chế độ ôn tập
+                reviewBtn.classList.add('hidden'); // Ẩn nút ôn tập
+                wrongAnswersContainer.innerHTML = '<p class="text-gray-600">Bạn đã ôn tập xong tất cả lỗi sai.</p>';
+            } else if (wrongAnswers.length > 0) {
+                // Nếu có lỗi sai và không phải chế độ ôn tập
+                reviewBtn.classList.remove('hidden');
+                wrongAnswersContainer.innerHTML = `<h3 class="text-xl font-semibold mb-3">Bạn đã sai ${wrongAnswers.length} câu:</h3>`;
+                const list = document.createElement('div');
+                list.className = "flex flex-wrap gap-2 justify-center";
+                wrongAnswers.forEach(q => {
+                    const pill = document.createElement('span');
+                    pill.className = "bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm font-medium";
+                    pill.textContent = q.word;
+                    list.appendChild(pill);
+                });
+                wrongAnswersContainer.appendChild(list);
+            } else {
+                // Nếu không có lỗi sai
+                reviewBtn.classList.add('hidden');
+                wrongAnswersContainer.innerHTML = '<p class="text-xl font-semibold text-green-600">Tuyệt vời! Bạn không sai câu nào!</p>';
+            }
+        }
+
+        // Chơi lại từ đầu
+        restartBtn.addEventListener('click', startGame);
+
+        // Ôn tập lỗi sai
+        reviewBtn.addEventListener('click', () => {
+            if (wrongAnswers.length === 0) return;
+            
+            questions = shuffleArray([...wrongAnswers]); // Chỉ chơi lại các câu sai
+            score = 0;
+            currentQuestionIndex = 0;
+            isReviewMode = true; // Bật chế độ ôn tập
+
+            gameScreen.classList.remove('hidden');
+            endScreen.classList.add('hidden');
+            loadQuestion();
+        });
+
+        // Xáo trộn mảng
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Hiệu ứng pháo hoa
+        function showFireworks() {
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('firework');
+                particle.style.position = 'absolute';
+                particle.style.width = '5px';
+                particle.style.height = '5px';
+                const color = `hsl(${Math.random() * 360}, 100%, 75%)`;
+                particle.style.backgroundColor = color;
+                particle.style.boxShadow = `0 0 5px ${color}, 0 0 10px ${color}`;
+                particle.style.borderRadius = '50%';
+                
+                const x = Math.random() * (optionsContainer.offsetWidth * 0.8) + (optionsContainer.offsetWidth * 0.1);
+                const y = Math.random() * (optionsContainer.offsetHeight * 0.8) + (optionsContainer.offsetHeight * 0.1);
+                particle.style.left = `${optionsContainer.offsetLeft + x}px`;
+                particle.style.top = `${optionsContainer.offsetTop + y}px`;
+
+                fireworksContainer.appendChild(particle);
+
+                const angle = Math.random() * 360;
+                const velocity = Math.random() * 50 + 50;
+                const tx = Math.cos(angle * Math.PI / 180) * velocity;
+                const ty = Math.sin(angle * Math.PI / 180) * velocity;
+
+                particle.style.transition = 'transform 0.8s ease-out, opacity 0.8s ease-out';
+                
+                requestAnimationFrame(() => {
+                    particle.style.transform = `translate(${tx}px, ${ty - 50}px) scale(0)`;
+                    particle.style.opacity = '0';
+                });
+
+                setTimeout(() => {
+                    particle.remove();
+                }, 800);
+            }
+        }
+
+        // Khởi động
+        startBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
